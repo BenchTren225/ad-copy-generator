@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ad Copy Generator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+      padding: 2.5rem 1rem 4rem;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+    header h1 {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: #1a202c;
+      letter-spacing: -0.5px;
+    }
+    header p {
+      color: #718096;
+      margin-top: 0.5rem;
+      font-size: 1rem;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08), 0 6px 20px rgba(0,0,0,0.05);
+      margin-bottom: 1.5rem;
+    }
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #2d3748;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 2px solid #edf2f7;
+    }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 1.25rem; }
+    .form-group:last-of-type { margin-bottom: 1.5rem; }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #4a5568;
+      margin-bottom: 0.45rem;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 9px;
+      font-size: 0.97rem;
+      font-family: inherit;
+      color: #2d3748;
+      background: #fff;
+      transition: border-color 0.18s;
+      outline: none;
+    }
+    input[type="text"]:focus, textarea:focus {
+      border-color: #4299e1;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 90px;
+      line-height: 1.55;
+    }
+    .hint {
+      font-size: 0.78rem;
+      color: #a0aec0;
+      margin-top: 0.35rem;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      border: none;
+      border-radius: 9px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.18s, transform 0.12s, opacity 0.18s;
+    }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none !important; }
+
+    .btn-generate {
+      width: 100%;
+      padding: 1rem;
+      background: #4299e1;
+      color: #fff;
+      font-size: 1.05rem;
+    }
+    .btn-generate:hover:not(:disabled) { background: #3182ce; transform: translateY(-1px); }
+
+    .btn-sheets {
+      padding: 0.75rem 1.4rem;
+      background: #48bb78;
+      color: #fff;
+    }
+    .btn-sheets:hover:not(:disabled) { background: #38a169; transform: translateY(-1px); }
+
+    .btn-copy {
+      padding: 0.28rem 0.65rem;
+      background: transparent;
+      color: #a0aec0;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-copy:hover { background: #f7fafc; color: #4a5568; }
+    .btn-copy.copied { color: #38a169; border-color: #68d391; }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: none;
+      flex-shrink: 0;
+    }
+    .spinner.show { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Status messages ── */
+    .status {
+      display: none;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      margin-top: 1rem;
+      line-height: 1.5;
+    }
+    .status.show { display: block; }
+    .status.success { background: #c6f6d5; color: #22543d; border: 1px solid #9ae6b4; }
+    .status.error   { background: #fed7d7; color: #822727; border: 1px solid #fc8181; }
+
+    /* ── Results section ── */
+    .results-section { display: none; }
+    .results-section.visible { display: block; }
+
+    .section-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #a0aec0;
+      margin-bottom: 0.75rem;
+    }
+
+    .result-block { margin-bottom: 1.75rem; }
+    .result-block:last-child { margin-bottom: 0; }
+
+    .result-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      padding: 0.85rem 1rem;
+      background: #f7fafc;
+      border: 1.5px solid #edf2f7;
+      border-radius: 9px;
+      margin-bottom: 0.55rem;
+      transition: background 0.15s;
+    }
+    .result-item:hover { background: #edf2f7; }
+    .result-item:last-child { margin-bottom: 0; }
+
+    .result-num {
+      font-weight: 800;
+      color: #4299e1;
+      font-size: 0.85rem;
+      min-width: 1.25rem;
+      padding-top: 0.1rem;
+    }
+    .result-text {
+      flex: 1;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: #2d3748;
+      word-break: break-word;
+    }
+    .result-text.headline { font-weight: 700; font-size: 1rem; }
+
+    .divider {
+      height: 1px;
+      background: #edf2f7;
+      margin: 1.5rem 0;
+    }
+
+    /* ── Sheets row ── */
+    .sheets-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .sheets-desc {
+      color: #718096;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <h1>Ad Copy Generator</h1>
+      <p>Powered by Claude AI &mdash; 5 headlines + 3 body copy variations in seconds</p>
+    </header>
+
+    <!-- ── Input Card ── -->
+    <div class="card">
+      <div class="card-title">Your Business Info</div>
+
+      <div class="form-group">
+        <label for="businessName">Business Name</label>
+        <input type="text" id="businessName" placeholder="e.g. Peak Performance Gym" />
+      </div>
+
+      <div class="form-group">
+        <label for="productService">Product or Service</label>
+        <textarea id="productService"
+          placeholder="e.g. 12-week online fitness coaching for busy professionals. Includes personalized workouts, nutrition plan, and weekly video check-ins."></textarea>
+        <p class="hint">Be specific — the more detail you give, the better the copy.</p>
+      </div>
+
+      <div class="form-group">
+        <label for="targetAudience">Target Audience</label>
+        <input type="text" id="targetAudience"
+          placeholder="e.g. Women 30-45 who want to lose weight but have no time for the gym" />
+        <p class="hint">Include age, gender, pain points, or interests if you know them.</p>
+      </div>
+
+      <button class="btn btn-generate" id="generateBtn">
+        <div class="spinner" id="spinner"></div>
+        <span id="btnText">Generate Ad Copy</span>
+      </button>
+
+      <div class="status" id="generateStatus"></div>
+    </div>
+
+    <!-- ── Results Card ── -->
+    <div class="card results-section" id="resultsCard">
+      <div class="card-title">Your Ad Copy</div>
+
+      <div class="result-block">
+        <div class="section-label">5 Headlines</div>
+        <div id="headlinesList"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="result-block">
+        <div class="section-label">3 Body Copy Variations</div>
+        <div id="bodyCopyList"></div>
+      </div>
+    </div>
+
+    <!-- ── Save to Sheets Card ── -->
+    <div class="card results-section" id="sheetsCard">
+      <div class="card-title">Save Results</div>
+      <div class="sheets-row">
+        <p class="sheets-desc">
+          Save this batch to your Google Sheet for easy reference and comparison over time.
+        </p>
+        <button class="btn btn-sheets" id="saveBtn">
+          Save to Google Sheets
+        </button>
+      </div>
+      <div class="status" id="sheetsStatus"></div>
+    </div>
+
+  </div><!-- /container -->
+
+  <script>
+    // ── State ────────────────────────────────────────────────────────────────
+    let currentData = null;
+
+    // ── Wire up buttons ───────────────────────────────────────────────────────
+    document.getElementById('generateBtn').addEventListener('click', generateAdCopy);
+    document.getElementById('saveBtn').addEventListener('click', saveToSheets);
+
+    // Allow pressing Enter in the single-line inputs to trigger generate
+    ['businessName', 'targetAudience'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', e => {
+        if (e.key === 'Enter') generateAdCopy();
+      });
+    });
+
+    // ── Generate ad copy ──────────────────────────────────────────────────────
+    async function generateAdCopy() {
+      const businessName    = document.getElementById('businessName').value.trim();
+      const productService  = document.getElementById('productService').value.trim();
+      const targetAudience  = document.getElementById('targetAudience').value.trim();
+
+      if (!businessName || !productService || !targetAudience) {
+        showStatus('generateStatus', 'Please fill in all three fields before generating.', 'error');
+        return;
+      }
+
+      setGenerateLoading(true);
+      hideStatus('generateStatus');
+      hideStatus('sheetsStatus');
+
+      try {
+        const res  = await fetch('/generate', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ businessName, productService, targetAudience })
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          showStatus('generateStatus', data.error || 'Something went wrong. Please try again.', 'error');
+          return;
+        }
+
+        currentData = { businessName, productService, targetAudience,
+                        headlines: data.headlines, bodyCopy: data.bodyCopy };
+
+        renderResults(data.headlines, data.bodyCopy);
+
+      } catch (err) {
+        showStatus('generateStatus',
+          'Could not reach the server. Make sure you ran "node server.js" in your terminal.', 'error');
+      } finally {
+        setGenerateLoading(false);
+      }
+    }
+
+    // ── Save to Google Sheets ─────────────────────────────────────────────────
+    async function saveToSheets() {
+      if (!currentData) return;
+
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      hideStatus('sheetsStatus');
+
+      try {
+        const res  = await fetch('/save-to-sheets', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify(currentData)
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          showStatus('sheetsStatus', data.error || 'Failed to save. Check the terminal for details.', 'error');
+        } else {
+          showStatus('sheetsStatus', '✓ Saved to Google Sheets successfully!', 'success');
+        }
+      } catch (err) {
+        showStatus('sheetsStatus',
+          'Could not reach the server. Make sure "node server.js" is still running.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save to Google Sheets';
+      }
+    }
+
+    // ── Render results ────────────────────────────────────────────────────────
+    function renderResults(headlines, bodyCopy) {
+      const headlinesList = document.getElementById('headlinesList');
+      const bodyCopyList  = document.getElementById('bodyCopyList');
+
+      headlinesList.innerHTML = '';
+      bodyCopyList.innerHTML  = '';
+
+      if (!headlines || headlines.length === 0) {
+        headlinesList.appendChild(makeEmptyNote('No headlines returned — try generating again.'));
+      } else {
+        headlines.forEach((h, i) => headlinesList.appendChild(makeResultItem(i + 1, h, true)));
+      }
+
+      if (!bodyCopy || bodyCopy.length === 0) {
+        bodyCopyList.appendChild(makeEmptyNote('No body copy returned — try generating again.'));
+      } else {
+        bodyCopy.forEach((b, i) => bodyCopyList.appendChild(makeResultItem(i + 1, b, false)));
+      }
+
+      // Show the results and sheets cards
+      document.getElementById('resultsCard').classList.add('visible');
+      document.getElementById('sheetsCard').classList.add('visible');
+
+      // Smoothly scroll to results
+      document.getElementById('resultsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function makeResultItem(num, text, isHeadline) {
+      const wrap = document.createElement('div');
+      wrap.className = 'result-item';
+
+      const numEl = document.createElement('span');
+      numEl.className = 'result-num';
+      numEl.textContent = num;
+
+      const textEl = document.createElement('span');
+      textEl.className = 'result-text' + (isHeadline ? ' headline' : '');
+      textEl.textContent = text;
+
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'btn btn-copy';
+      copyBtn.textContent = 'Copy';
+      copyBtn.addEventListener('click', () => copyToClipboard(copyBtn, text));
+
+      wrap.appendChild(numEl);
+      wrap.appendChild(textEl);
+      wrap.appendChild(copyBtn);
+      return wrap;
+    }
+
+    function makeEmptyNote(msg) {
+      const p = document.createElement('p');
+      p.style.cssText = 'color:#a0aec0;font-size:0.9rem;padding:0.5rem 0;';
+      p.textContent = msg;
+      return p;
+    }
+
+    // ── Clipboard helper ──────────────────────────────────────────────────────
+    function copyToClipboard(btn, text) {
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = 'Copy';
+          btn.classList.remove('copied');
+        }, 2000);
+      }).catch(() => {
+        // Fallback for browsers that block clipboard
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity  = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+      });
+    }
+
+    // ── UI helpers ────────────────────────────────────────────────────────────
+    function setGenerateLoading(on) {
+      const btn     = document.getElementById('generateBtn');
+      const spinner = document.getElementById('spinner');
+      const label   = document.getElementById('btnText');
+      btn.disabled  = on;
+      spinner.classList.toggle('show', on);
+      label.textContent = on ? 'Generating…' : 'Generate Ad Copy';
+    }
+
+    function showStatus(id, message, type) {
+      const el = document.getElementById(id);
+      el.textContent = message;
+      el.className   = `status show ${type}`;
+    }
+
+    function hideStatus(id) {
+      document.getElementById(id).className = 'status';
+    }
+  </script>
+</body>
+</html>
