@@ -1,0 +1,6 @@
+# Dependencies
+node_modules/
+
+# Secret files — NEVER share these
+.env
+credentials.json
